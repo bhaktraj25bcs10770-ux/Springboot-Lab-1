@@ -18,7 +18,7 @@ public class Project {
     @Column(name = "project_title", nullable = false)
     private String projectTitle;
 
-    @Column(name = "description", nullable = false)
+    @Column(name = "description", nullable = false, length = 2000)
     private String description;
 
     @ManyToMany(fetch = FetchType.LAZY)
@@ -79,12 +79,18 @@ public class Project {
         return techStack;
     }
 
+    /**
+     * Replaces the full tech stack (PUT, or PATCH when a list is supplied).
+     */
     public void setTechStack(List<Skill> techStack) {
         if(this.techStack == null){
             this.techStack = new ArrayList<>();
         }
 
-        this.techStack.addAll(techStack);
+        this.techStack.clear();
+        if(techStack != null) {
+            this.techStack.addAll(techStack);
+        }
     }
 
     public Developer getOwner() {
@@ -105,6 +111,13 @@ public class Project {
 
     public List<ProjectMember> getMembers() {
         return members;
+    }
+
+    public void addMember(ProjectMember member) {
+        if(this.members == null){
+            this.members = new ArrayList<>();
+        }
+        this.members.add(member);
     }
 
     public void addMembers(List<ProjectMember> members) {

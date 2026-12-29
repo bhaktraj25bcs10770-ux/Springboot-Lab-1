@@ -12,61 +12,42 @@ import java.util.Optional;
 @Repository
 public interface DeveloperRepository extends JpaRepository<Developer, Long> {
 
-    // ─── Methods Inherited from JpaRepository ────────────────────
-    // These are automatically available — no implementation needed:
-    //
-    // Developer save(Developer developer)        → INSERT or UPDATE
-    // Optional<Developer> getReferenceById(Long id)      → SELECT WHERE id = ?
-    // List<Developer> findAll()                  → SELECT * FROM developers
-    // Page<Developer> findAll(Pageable pageable) → paginated SELECT
-    // void deleteById(Long id)                   → DELETE WHERE id = ?
-    // boolean existsById(Long id)                → SELECT COUNT WHERE id = ?
-    // long count()                               → SELECT COUNT(*)
-    // void deleteAll()                           → DELETE all rows
+    // --- Methods Inherited from JpaRepository ---------------------------------
+    // Developer save(Developer developer)        -> INSERT or UPDATE
+    // Optional<Developer> findById(Long id)      -> SELECT WHERE id = ?
+    // List<Developer> findAll()                  -> SELECT * FROM developers
+    // Page<Developer> findAll(Pageable pageable) -> paginated SELECT
+    // boolean existsById(Long id)                -> SELECT COUNT WHERE id = ?
 
+    // --- Derived Query Methods ------------------------------------------------
 
-    // ─── Derived Query Methods ────────────────────────────────────
-    // Spring reads the method NAME and generates SQL automatically.
-    // This is called "Query Method Derivation".
-
-    /**
-     * Derived query: SELECT * FROM developers WHERE email = ?
-     * Spring parses: findBy → WHERE, Email → email column
-     */
+    /** SELECT * FROM developers WHERE developer_email = ? */
     Optional<Developer> findByEmail(String email);
 
-
-    /**
-     * Derived query: SELECT * FROM developers WHERE phone_number = ?
-     * Spring parses: findBy → WHERE, Email → email column
-     */
+    /** SELECT * FROM developers WHERE developer_phone_number = ? */
     Optional<Developer> findByPhoneNumber(String phoneNumber);
 
-    /**
-    * SELECT COUNT(*) FROM developers WHERE email = ? OR phone_number = ?
-     */
-    public boolean existsByEmailOrPhoneNumber(String email, String phoneNumber);
+    /** Duplicate check on create. */
+    boolean existsByEmail(String email);
 
+    /** Duplicate check on create. */
+    boolean existsByPhoneNumber(String phoneNumber);
+
+    /** Duplicate check on update: is the email used by ANOTHER developer? */
+    boolean existsByEmailAndDeveloperIdNot(String email, Long developerId);
+
+    /** Duplicate check on update: is the phone number used by ANOTHER developer? */
+    boolean existsByPhoneNumberAndDeveloperIdNot(String phoneNumber, Long developerId);
 
     /**
      * Custom JPQL query for skill-based search.
-     * JPQL (Java Persistence Query Language) uses entity class names and field names,
-     * not table/column names.
+     * JPQL uses entity/property names (Developer, skills, name), not table/column names.
      *
-     * This query:
-     *   - Selects distinct Developer objects
-     *   - Joins on the skills collection
-     *   - Filters where skill name matches (case insensitive)
+     *   - JOIN walks the Developer.skills many-to-many relationship
+     *   - LOWER(...) makes the match case-insensitive
+     *   - DISTINCT removes duplicate developers produced by the collection join
      */
-    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s WHERE LOWER(s) = LOWER(:skillName)")
-    public List<Developer> getDeveloperBySkill(@Param("skillName") String skill);
-
-    /**
-     * Native SQL query (using actual table/column names, not entity names).
-     * Use when JPQL can't express what you need.
-     */
-    @Query(value = "SELECT COUNT(*) FROM developers WHERE email = :email AND " +
-            "phone_number = :phoneNumber", nativeQuery = true)
-    Optional<Developer> findByEmailAndPhoneNumber(String email, String phoneNumber);
-
+    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s " +
+            "WHERE LOWER(s.name) = LOWER(:skillName) ORDER BY d.name")
+    List<Developer> findDistinctBySkillName(@Param("skillName") String skillName);
 }

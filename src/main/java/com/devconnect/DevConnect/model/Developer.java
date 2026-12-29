@@ -36,7 +36,8 @@ public class Developer {
     private String phoneNumber;
 
     @Column(name = "bio",
-            nullable = false)
+            nullable = false,
+            length = 2000)
     private String bio;
 
     @ManyToMany(fetch = FetchType.LAZY)
@@ -141,6 +142,19 @@ public class Developer {
         this.skills.addAll(skills);
     }
 
+    /**
+     * Replaces the full skill set (used by PUT, and by PATCH when a skill list is supplied).
+     */
+    public void replaceSkills(List<Skill> newSkills) {
+        if(this.skills == null) {
+            this.skills = new ArrayList<>();
+        }
+        this.skills.clear();
+        if(newSkills != null) {
+            this.skills.addAll(newSkills);
+        }
+    }
+
     public void addSkill(Skill skill) {
         if(this.skills == null) {
             this.skills = new ArrayList<>();
@@ -202,6 +216,7 @@ public class Developer {
     }
 
     public int getActiveProjectCount() {
-        return projectsOwned.size();
+        // A freshly created developer has no loaded collection yet.
+        return projectsOwned == null ? 0 : projectsOwned.size();
     }
 }
